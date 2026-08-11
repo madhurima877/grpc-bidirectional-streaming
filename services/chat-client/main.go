@@ -5,9 +5,16 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/gorilla/websocket"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
+
+var upgrader = websocket.Upgrader{
+	CheckOrigin: func(r *http.Request) bool {
+		return true
+	},
+}
 
 func main() {
 	conn, err := grpc.NewClient("localhost:50040", grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -23,39 +30,75 @@ func main() {
 
 func ChatHandler(clien chat.ChatServiceClient) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
 		stream, err := clien.Chat(r.Context())
 		if err != nil {
-			log.Fatal(err)
+			return
 		}
+
 		for {
+			_, clientMessage, err := conn.ReadMessage()
+			if err != nil {
+				return
+			}
+
 			err = stream.Send(&chat.ChatMessage{
 				Username: "Madhurima",
-				Message:  "Hello 1",
+				Message:  string(clientMessage),
 			})
 			if err != nil {
-				log.Fatal(err)
+				return
 			}
 
-			msg, err := stream.Recv()
+			serverMessage, err := stream.Recv()
 			if err != nil {
-				log.Fatal(err)
+				return
 			}
 
-			log.Printf("Server: %s: %s", msg.Username, msg.Message)
-			err = stream.Send(&chat.ChatMessage{
-				Username: "Madhurima",
-				Message:  "Hello 2",
-			})
+			err = conn.WriteMessage(
+				websocket.TextMessage,
+				[]byte(serverMessage.Message),
+			)
 			if err != nil {
-				log.Fatal(err)
+				return
 			}
-
-			msg, err = stream.Recv()
-			if err != nil {
-				log.Fatal(err)
-			}
-
-			log.Printf("Server: %s: %s", msg.Username, msg.Message)
 		}
+
+		// for {
+		// 	err = stream.Send(&chat.ChatMessage{
+		// 		Username: "Madhurima",
+		// 		Message:  "Hello 1",
+		// 	})
+		// 	if err != nil {
+		// 		log.Fatal(err)
+		// 	}
+
+		// 	msg, err := stream.Recv()
+		// 	if err != nil {
+		// 		log.Fatal(err)
+		// 	}
+
+		// 	log.Printf("Server: %s: %s", msg.Username, msg.Message)
+		// 	err = stream.Send(&chat.ChatMessage{
+		// 		Username: "Madhurima",
+		// 		Message:  "Hello 2",
+		// 	})
+		// 	if err != nil {
+		// 		log.Fatal(err)
+		// 	}
+
+		// 	msg, err = stream.Recv()
+		// 	if err != nil {
+		// 		log.Fatal(err)
+		// 	}
+
+		// 	log.Printf("Server: %s: %s", msg.Username, msg.Message)
+		// }
 	}
 }

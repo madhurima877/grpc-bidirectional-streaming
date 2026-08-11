@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"grpc-bidirectional-streaming/proto/chat"
 	"log"
 	"net"
+	"os"
 
 	"google.golang.org/grpc"
 )
@@ -30,14 +32,25 @@ func NewHandler() *Handler {
 	return &Handler{}
 }
 func (h *Handler) Chat(stream chat.ChatService_ChatServer) error {
-	for {
-		msg, err := stream.Recv()
+	// for {
+	// 	msg, err := stream.Recv()
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	// 	log.Printf("Received: %s: %s", msg.Username, msg.Message)
+	// 	if err := stream.Send(msg); err != nil {
+	// 		return err
+	// 	}
+	// }
+
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		message := scanner.Text()
+		err := stream.Send(&chat.ChatMessage{Username: "server", Message: message})
+
 		if err != nil {
 			return err
 		}
-		log.Printf("Received: %s: %s", msg.Username, msg.Message)
-		if err := stream.Send(msg); err != nil {
-			return err
-		}
 	}
+	return scanner.Err()
 }
