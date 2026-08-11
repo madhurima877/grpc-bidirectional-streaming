@@ -42,9 +42,22 @@ func (h *Handler) Chat(stream chat.ChatService_ChatServer) error {
 	// 		return err
 	// 	}
 	// }
+	go func() {
+		for {
+			message, err := stream.Recv()
+			if err != nil {
+				log.Println("receive error:", err)
+				return
+			}
+
+			log.Printf("Client: %s: %s", message.Username, message.Message)
+			log.Println("Enter your message")
+		}
+	}()
 
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
+
 		message := scanner.Text()
 		err := stream.Send(&chat.ChatMessage{Username: "server", Message: message})
 
@@ -53,4 +66,5 @@ func (h *Handler) Chat(stream chat.ChatService_ChatServer) error {
 		}
 	}
 	return scanner.Err()
+
 }
