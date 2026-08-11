@@ -190,27 +190,3 @@ stream.Recv() → Terminal
 ```
 
 This allows both directions to operate independently.
-
-## Why Build This?
-
-This project was built to understand:
-
-* How gRPC bidirectional streaming works
-* How long-lived connections work
-* How WebSockets provide full-duplex communication
-* How a WebSocket gateway can communicate with a gRPC backend
-* How `Send()` and `Recv()` operate independently
-* How goroutines can be used for concurrent communication
-
-## Future Improvements
-
-Possible extensions include:
-
-* Authentication
-* Multiple connected clients
-* Broadcast messaging
-* Connection management
-* Graceful stream shutdown
-* Message IDs and timestamps
-* Dockerization
-* Metrics and observability
